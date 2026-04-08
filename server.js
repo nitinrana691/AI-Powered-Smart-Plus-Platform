@@ -24,12 +24,19 @@ const corsOptions = {
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
+      console.log("❌ Blocked by CORS:", origin);
       callback(new Error(`CORS origin denied: ${origin}`));
     }
   },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "Accept",
+    "Origin",
+    "X-Requested-With",
+  ],
 };
 
 app.use(cors(corsOptions));
@@ -38,6 +45,11 @@ app.options("*", cors(corsOptions));
 // ---------- MIDDLEWARE ----------
 app.use(cookieParser());
 app.use(express.json());
+
+// ---------- ROOT ROUTE (IMPORTANT FOR RENDER) ----------
+app.get("/", (req, res) => {
+  res.send("Backend is running 🚀");
+});
 
 // ---------- SOCKET.IO SERVER ----------
 const server = http.createServer(app);
@@ -54,6 +66,11 @@ const connectDB = async () => {
   try {
     console.log("⏳ Connecting to MongoDB…");
 
+    if (!process.env.MONGO_URI) {
+      console.error("❌ MONGO_URI is missing in environment variables");
+      return;
+    }
+
     await mongoose.connect(process.env.MONGO_URI, {
       serverSelectionTimeoutMS: 10000,
       retryWrites: true,
@@ -64,12 +81,7 @@ const connectDB = async () => {
     console.log("❌ MongoDB connection error:");
     console.error(error.message);
 
-    if (error.message.includes("queryTxt ETIMEOUT")) {
-      console.log("\n⚠ DNS Timeout: Atlas SRV record not resolving.");
-      console.log("👉 FIX: Set DNS to 8.8.8.8 / 8.8.4.4\n");
-    }
-
-    setTimeout(connectDB, 5000); // Retry
+    setTimeout(connectDB, 5000); // retry
   }
 };
 
@@ -127,8 +139,11 @@ app.post("/api/chat", async (req, res) => {
 
 // ---------- ERROR HANDLER ----------
 app.use((err, req, res, next) => {
+  console.error("❌ Error Middleware:", err.message);
+
   const status = err.status || 500;
   const message = err.message || "Something went wrong!";
+
   res.status(status).json({
     success: false,
     status,
@@ -138,7 +153,10 @@ app.use((err, req, res, next) => {
 
 // ---------- START SERVER ----------
 const PORT = process.env.PORT || 4001;
+
 server.listen(PORT, () => {
-  connectDB();
   console.log(`🚀 Server running on port ${PORT}`);
 });
+
+// 🔥 Connect DB separately (IMPORTANT FIX)
+connectDB();
