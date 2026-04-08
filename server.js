@@ -14,13 +14,26 @@ dotenv.config();
 const app = express();
 
 // ---------- CORS CONFIGURATION ----------
-app.use(
-  cors({
-    origin: "https://smartreachplus.netlify.app", // frontend URL
-    credentials: true,               // allow cookies
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  })
-);
+const allowedOrigins = [
+  "https://smartreachplus.netlify.app",
+  "https://ai-powered-smart-plus-platform.onrender.com",
+];
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`CORS origin denied: ${origin}`));
+    }
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "Accept", "Origin", "X-Requested-With"],
+};
+
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 
 // ---------- MIDDLEWARE ----------
 app.use(cookieParser());
@@ -30,7 +43,7 @@ app.use(express.json());
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: "https://smartreachplus.netlify.app",
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
     credentials: true,
   },
