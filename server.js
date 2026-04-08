@@ -16,7 +16,7 @@ const app = express();
 // ---------- CORS CONFIGURATION ----------
 app.use(
   cors({
-    origin: "https://smartreachplus.netlify.app/", // frontend URL
+    origin: "https://smartreachplus.netlify.app", // frontend URL
     credentials: true,               // allow cookies
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   })
@@ -30,7 +30,7 @@ app.use(express.json());
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: "https://smartreachplus.netlify.app/",
+    origin: "https://smartreachplus.netlify.app",
     methods: ["GET", "POST"],
     credentials: true,
   },
